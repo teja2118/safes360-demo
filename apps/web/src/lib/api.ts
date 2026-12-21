@@ -15,7 +15,8 @@ export const setAccess = (t: string | null) => { access = t; };
 async function raw(path: string, init: RequestInit = {}) {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}/api/v1${path}`, {
+    // Proxy REST requests through the web origin so auth cookies remain first-party in the browser.
+    res = await fetch(`/api/v1${path}`, {
       ...init, credentials: 'include',
       headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(access ? { Authorization: `Bearer ${access}` } : {}) },
     });
