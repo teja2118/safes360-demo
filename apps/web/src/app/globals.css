@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --color-ink: #0a1b36;
+  --color-navy: #071a36;
+  --color-navy-2: #0d2850;
+  --color-brand: #1b63ee;
+  --color-brand-deep: #124bc0;
+  --color-sky: #8fc8ff;
+  --color-mist: #f3f7fc;
+  --color-line: #dbe5f1;
+  --color-muted: #52647f;
+  --color-ok: #0f7a52;
+  --color-warn: #9a5b00;
+  --color-bad: #b9283a;
+  --shadow-card: 0 1px 2px rgb(10 27 54 / 0.05), 0 8px 24px -12px rgb(10 27 54 / 0.14);
+  --shadow-lift: 0 24px 60px -24px rgb(10 27 54 / 0.35);
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { color: var(--color-ink); background: #fff; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  button:not(:disabled), [role='button'], summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, white); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-deep; }
+  .btn-ghost { @apply border border-line bg-white text-ink hover:border-brand hover:text-brand; }
+  .btn-dark { @apply border border-white/25 bg-white/5 text-white hover:bg-white/15; }
+  .btn-danger { @apply border border-bad/30 bg-white text-bad hover:bg-bad hover:text-white; }
+  .btn-sm { @apply min-h-9 rounded-lg px-3.5 text-sm; }
+  .card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .input { @apply min-h-11 w-full rounded-xl border border-[#b9c8db] bg-white px-3.5 py-2 text-[15px] text-ink placeholder:text-[#70819b] focus:border-brand focus:outline-3 focus:outline-brand/20; }
+  .wrap { @apply mx-auto w-full max-w-[1180px] px-5 sm:px-8; }
+  .lead { @apply max-w-[60ch] text-lg leading-relaxed text-muted; }
+  .h-section { @apply text-3xl leading-[1.12] font-bold sm:text-[2.6rem]; }
+}
+
+input[type='range'].slider { @apply h-2 w-full cursor-pointer appearance-none rounded-full; background: linear-gradient(to right, var(--color-brand) var(--p, 0%), #d5e1f0 var(--p, 0%)); }
+input[type='range'].slider::-webkit-slider-thumb { @apply size-5 appearance-none rounded-full border-[3px] border-white bg-brand shadow-md; }
+input[type='range'].slider::-moz-range-thumb { @apply size-4 rounded-full border-[3px] border-white bg-brand shadow-md; }
+
+/* Map markers are plain DOM, so every map provider shows the same ones. */
+.mk { display: grid; place-items: center; cursor: pointer; border: 0; background: none; padding: 0; }
+.mk-child { width: 52px; height: 52px; }
+.mk-child .dot { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; background: var(--color-brand); box-shadow: 0 4px 14px rgb(7 26 54 / 0.45); display: grid; place-items: center; color: #fff; z-index: 1; }
+.mk-child.sim .dot { border-style: dashed; border-color: #fff; background: var(--color-navy-2); }
+.mk-child::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--color-brand); opacity: 0.3; animation: ping 1.8s ease-out infinite; }
+.mk-child .cone { position: absolute; inset: -9px; z-index: 0; }
+.mk-child .cone::before { content: ''; position: absolute; left: 50%; top: -1px; margin-left: -8px; border: 8px solid transparent; border-bottom: 12px solid var(--color-brand); border-top: 0; }
+.mk-pin { width: 34px; height: 34px; border-radius: 12px; border: 2px solid #fff; background: var(--c, var(--color-navy-2)); color: #fff; box-shadow: 0 3px 10px rgb(7 26 54 / 0.35); }
+.mk-poi { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: var(--c); color: #fff; box-shadow: 0 2px 6px rgb(7 26 54 / 0.35); }
+@keyframes ping { to { transform: scale(1.9); opacity: 0; } }
+.maplibregl-map { font-family: var(--font-sans) !important; }
+.maplibregl-ctrl-group button { width: 38px !important; height: 38px !important; }
