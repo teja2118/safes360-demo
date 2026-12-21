@@ -8,7 +8,7 @@ const bool = z.string().transform((v) => v === 'true');
 const blank = (v: unknown) => (v === '' ? undefined : v);
 export const config = z.object({
   DATABASE_URL: z.string(),
-  API_PORT: z.coerce.number().default(4000),
+  API_PORT: z.coerce.number().default(Number(process.env.PORT) || 4000),
   WEB_ORIGIN: z.string().default('http://localhost:3000'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters. Run: npm run setup'),
   COOKIE_SECURE: bool.default(false),
