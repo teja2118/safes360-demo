@@ -22,9 +22,26 @@ export function createApp() {
   app.get('/health', async (_req, res) => {
     await db.$queryRaw`select 1`;
     const demoUser = config.DEMO_ENABLED
-      ? await db.user.findFirst({ where: { email: config.DEMO_EMAIL, isDemo: true }, select: { id: true } })
+      ? await db.user.findFirst({
+          where: { email: config.DEMO_EMAIL, isDemo: true },
+          select: { id: true, parent: { select: { id: true } } },
+        })
       : null;
-    res.json({ ok: true, demoEnabled: config.DEMO_ENABLED, demoReady: Boolean(demoUser) });
+    const demoChildCount = demoUser?.parent
+      ? await db.child.count({ where: { parentId: demoUser.parent.id } })
+      : 0;
+
+    // Expose only safe readiness metadata. The build id makes stale Render deployments obvious.
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      service: 'safes360-api',
+      build: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'local',
+      demoEnabled: config.DEMO_ENABLED,
+      demoAccountFound: Boolean(demoUser),
+      demoChildCount,
+      demoReady: Boolean(demoUser?.parent && demoChildCount > 0),
+    });
   });
 
   const credentials = limit(15, 30);
