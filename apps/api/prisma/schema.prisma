@@ -1,0 +1,339 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARENT
+  ADMIN
+}
+enum Language {
+  mk
+  en
+}
+enum DataSource {
+  SIMULATED
+  DEVICE
+}
+enum DeviceKind {
+  SIMULATED
+  HARDWARE
+}
+enum DeviceStatus {
+  NEVER_CONNECTED
+  CONNECTED
+  DISCONNECTED
+}
+enum SignalStatus {
+  GOOD
+  WEAK
+  LOST
+  UNKNOWN
+}
+enum SensorStatus {
+  OK
+  ERROR
+  UNKNOWN
+}
+enum ZoneType {
+  HOME
+  SCHOOL
+  GRANDPARENTS
+  OTHER
+}
+enum MovementStatus {
+  WALKING
+  STATIONARY
+  FAST
+  UNKNOWN
+}
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+enum EventLevel {
+  INFO
+  WARNING
+  ERROR
+}
+enum NotificationType {
+  ARRIVED_SCHOOL
+  LEFT_SCHOOL
+  ARRIVED_HOME
+  LEFT_HOME
+  ENTERED_SAFE_ZONE
+  LEFT_SAFE_ZONE
+  ROUTE_DEVIATION
+  BACK_ON_ROUTE
+  UNUSUAL_SPEED
+  PROLONGED_STOP
+  LOW_BATTERY
+  GPS_LOST
+  GPS_RESTORED
+  CONNECTION_LOST
+  CONNECTION_RESTORED
+  SENSOR_PROBLEM
+  PULSE_UNUSUAL
+  PULSE_STOPPED
+}
+
+model User {
+  id             String               @id @default(cuid())
+  email          String               @unique
+  passwordHash   String
+  role           Role                 @default(PARENT)
+  isDemo         Boolean              @default(false)
+  createdAt      DateTime             @default(now())
+  parent         ParentProfile?
+  settings       UserSettings?
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
+  tickets        SupportTicket[]
+}
+
+model ParentProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  fullName         String
+  termsAcceptedAt  DateTime
+  /// Explicit consent to process a child's location and wellness data.
+  childConsentAt   DateTime
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children         Child[]
+}
+
+model UserSettings {
+  userId         String   @id
+  language       Language @default(mk)
+  notifyLocation Boolean  @default(true)
+  notifyDevice   Boolean  @default(true)
+  notifyPulse    Boolean  @default(true)
+  retentionDays  Int      @default(30)
+  /// Off by default. When on, support staff may see the child's name and shoe size, never location or pulse.
+  supportAccess  Boolean  @default(false)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Child {
+  id               String            @id @default(cuid())
+  parentId         String
+  name             String
+  avatar           String?
+  dateOfBirth      DateTime?         @db.Date
+  shoeSize         Int?
+  deviationM       Int               @default(70)
+  maxSpeedKmh      Int               @default(15)
+  prolongedStopMin Int               @default(5)
+  lowBatteryPct    Int               @default(20)
+  pulseMin         Int?
+  pulseMax         Int?
+  createdAt        DateTime          @default(now())
+  parent           ParentProfile     @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  device           Device?
+  locations        GpsLocation[]
+  routes           Route[]
+  trips            RouteHistory[]
+  zones            SafeZone[]
+  notifications    Notification[]
+  pulses           PulseReading[]
+  activities       ActivityRecord[]
+  @@index([parentId])
+}
+
+model Device {
+  id              String             @id @default(cuid())
+  serial          String             @unique
+  name            String             @default("SafeS 360°")
+  kind            DeviceKind
+  childId         String?            @unique
+  /// SHA-256 of a 256-bit random secret. Null for simulated devices, which can never authenticate as hardware.
+  secretHash      String?
+  pairingCodeHash String?
+  status          DeviceStatus       @default(NEVER_CONNECTED)
+  gpsSignal       SignalStatus       @default(UNKNOWN)
+  pulseSensor     SensorStatus       @default(UNKNOWN)
+  batteryPct      Int?
+  charging        Boolean            @default(false)
+  firmware        String?
+  shoeSize        Int?
+  lastSeenAt      DateTime?
+  lastFixAt       DateTime?
+  lastPulseAt     DateTime?
+  createdAt       DateTime           @default(now())
+  child           Child?             @relation(fields: [childId], references: [id], onDelete: SetNull)
+  connections     DeviceConnection[]
+  batteryReadings BatteryReading[]
+}
+
+model DeviceConnection {
+  id       String   @id @default(cuid())
+  deviceId String
+  childId  String?
+  event    String
+  at       DateTime @default(now())
+  device   Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@index([deviceId, at])
+}
+
+model BatteryReading {
+  id         String     @id @default(cuid())
+  deviceId   String
+  pct        Int
+  charging   Boolean    @default(false)
+  source     DataSource
+  recordedAt DateTime   @default(now())
+  device     Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@index([deviceId, recordedAt])
+}
+
+model GpsLocation {
+  id         String         @id @default(cuid())
+  childId    String
+  tripId     String?
+  lat        Float
+  lng        Float
+  speedKmh   Float?
+  heading    Float?
+  accuracyM  Float?
+  movement   MovementStatus @default(UNKNOWN)
+  source     DataSource
+  recordedAt DateTime       @default(now())
+  child      Child          @relation(fields: [childId], references: [id], onDelete: Cascade)
+  trip       RouteHistory?  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  @@index([childId, source, recordedAt])
+}
+
+model Route {
+  id        String   @id @default(cuid())
+  childId   String
+  name      String
+  path      Json
+  distanceM Float
+  /// The route live tracking compares against when checking for deviations.
+  isUsual   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId])
+}
+
+model RouteHistory {
+  id           String        @id @default(cuid())
+  childId      String
+  scenario     String
+  source       DataSource
+  startedAt    DateTime      @default(now())
+  endedAt      DateTime?
+  distanceM    Float         @default(0)
+  durationSec  Int           @default(0)
+  completed    Boolean       @default(false)
+  path         Json
+  expectedPath Json?
+  events       Json          @default("[]")
+  child        Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  locations    GpsLocation[]
+  @@index([childId, startedAt])
+}
+
+model SafeZone {
+  id        String   @id @default(cuid())
+  childId   String
+  name      String
+  type      ZoneType
+  lat       Float
+  lng       Float
+  radiusM   Int
+  address   String?
+  createdAt DateTime @default(now())
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  childId   String
+  type      NotificationType
+  params    Json             @default("{}")
+  lat       Float?
+  lng       Float?
+  source    DataSource
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  child     Child            @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId, createdAt])
+}
+
+model PulseReading {
+  id         String     @id @default(cuid())
+  childId    String
+  bpm        Int
+  source     DataSource
+  recordedAt DateTime   @default(now())
+  child      Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId, source, recordedAt])
+}
+
+model ActivityRecord {
+  id        String     @id @default(cuid())
+  childId   String
+  date      DateTime   @db.Date
+  distanceM Float      @default(0)
+  activeSec Int        @default(0)
+  steps     Int?
+  source    DataSource
+  child     Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@unique([childId, date, source])
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Audit trail and technical events. Never stores coordinates or pulse values.
+model SystemEvent {
+  id        String     @id @default(cuid())
+  level     EventLevel @default(INFO)
+  type      String
+  message   String
+  actorId   String?
+  createdAt DateTime   @default(now())
+  @@index([createdAt])
+}
