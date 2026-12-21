@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: safes360-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run db:generate -w @safes360/api
+    startCommand: npm run start -w @safes360/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        value: https://safes360-web.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: GEO_USER_AGENT
+        value: safes360-demo/1.0
+
+  - type: web
+    name: safes360-web
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build -w @safes360/web
+    startCommand: npm run start -w @safes360/web
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NEXT_PUBLIC_API_URL
+        value: https://safes360-api.onrender.com
