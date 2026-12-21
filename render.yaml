@@ -5,8 +5,7 @@ services:
     plan: free
     region: frankfurt
     buildCommand: npm install && npm run db:generate -w @safes360/api
-    startCommand: npm run db:migrate -w @safes360/api && npm run start -w @safes360/api
-    initialDeployHook: npm run db:seed -w @safes360/api
+    startCommand: npm run db:migrate -w @safes360/api && npm run db:seed -w @safes360/api && npm run start -w @safes360/api
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
