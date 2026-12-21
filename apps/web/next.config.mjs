@@ -15,6 +15,11 @@ export default {
   env: { NEXT_PUBLIC_API_URL: api, NEXT_PUBLIC_GOOGLE_MAPS_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || '' },
   poweredByHeader: false,
   devIndicators: false,
+  // Keep browser API requests on the web origin. This avoids cross-site refresh-cookie
+  // blocking between the separate *.onrender.com web and API hostnames.
+  async rewrites() {
+    return [{ source: '/api/v1/:path*', destination: `${api}/api/v1/:path*` }];
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Frame-Options', value: 'DENY' }, { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
