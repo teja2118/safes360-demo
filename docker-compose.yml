@@ -1,0 +1,12 @@
+# Alternative to `npm run db:start` for machines without PostgreSQL installed.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: safes360
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run npm run setup first}
+      POSTGRES_DB: safes360
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+volumes:
+  pgdata:

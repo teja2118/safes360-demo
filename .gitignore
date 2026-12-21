@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.expo/
+dist/
+.data/
+runtime/
+.env
+.env.local
+*.log
+next-env.d.ts
+expo-env.d.ts
+*.tsbuildinfo
