@@ -6,7 +6,7 @@ const keep = process.env.NODE_ENV;
 if (existsSync(env)) process.loadEnvFile(env);
 process.env.NODE_ENV = keep;
 
-const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const api = (process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? 'https://safes360-api.onrender.com' : 'http://localhost:4000')).replace(/\/+$/, '');
 /** @type {import('next').NextConfig} */
 export default {
   transpilePackages: ['@safes360/shared'],
