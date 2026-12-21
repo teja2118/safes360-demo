@@ -3,8 +3,10 @@ services:
     name: safes360-api
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm install && npm run db:generate -w @safes360/api
-    startCommand: npm run db:migrate -w @safes360/api && npm run db:seed -w @safes360/api && npm run start -w @safes360/api
+    startCommand: npm run db:migrate -w @safes360/api && npm run start -w @safes360/api
+    initialDeployHook: npm run db:seed -w @safes360/api
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
@@ -32,6 +34,7 @@ services:
     name: safes360-web
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm install && npm run build -w @safes360/web
     startCommand: npm run start -w @safes360/web
     envVars:
@@ -45,3 +48,4 @@ databases:
     databaseName: safes360
     user: safes360
     plan: free
+    region: frankfurt
