@@ -4,14 +4,20 @@ services:
     runtime: node
     plan: free
     buildCommand: npm install && npm run db:generate -w @safes360/api
-    startCommand: npm run start -w @safes360/api
+    startCommand: npm run db:migrate -w @safes360/api && npm run db:seed -w @safes360/api && npm run start -w @safes360/api
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: 22.12.0
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: safes360-db
+          property: connectionString
       - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        generateValue: true
+      - key: ADMIN_PASSWORD
         generateValue: true
       - key: WEB_ORIGIN
         value: https://safes360-web.onrender.com
@@ -33,3 +39,9 @@ services:
         value: 22.12.0
       - key: NEXT_PUBLIC_API_URL
         value: https://safes360-api.onrender.com
+
+databases:
+  - name: safes360-db
+    databaseName: safes360
+    user: safes360
+    plan: free
