@@ -19,7 +19,13 @@ export function createApp() {
   app.use(cookieParser());
   app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
-  app.get('/health', async (_req, res) => { await db.$queryRaw`select 1`; res.json({ ok: true }); });
+  app.get('/health', async (_req, res) => {
+    await db.$queryRaw`select 1`;
+    const demoUser = config.DEMO_ENABLED
+      ? await db.user.findFirst({ where: { email: config.DEMO_EMAIL, isDemo: true }, select: { id: true } })
+      : null;
+    res.json({ ok: true, demoEnabled: config.DEMO_ENABLED, demoReady: Boolean(demoUser) });
+  });
 
   const credentials = limit(15, 30);
   for (const p of ['login', 'register', 'forgot-password', 'reset-password']) app.use(`/api/v1/auth/${p}`, credentials);
