@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { HttpError, db, errorHandler, origins } from './core';
+import { HttpError, config, db, errorHandler, origins } from './core';
 import { account, auth } from './routes/auth';
 import { family } from './routes/family';
 import { admin, contact, device, geo } from './routes/platform';
